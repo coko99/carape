@@ -41,17 +41,19 @@ async function open() {
     const pool = new Pool({ connectionString: process.env.DATABASE_URL });
     const db = drizzleNeon(pool, { schema });
     await migrateNeon(db, { migrationsFolder: "drizzle" });
-    return db;
+    return { db, close: async () => { await pool.end(); } };
   }
   fs.mkdirSync(".data", { recursive: true });
   const client = new PGlite(".data/pglite");
   const db = drizzle(client, { schema });
   await migrate(db, { migrationsFolder: "drizzle" });
-  return db;
+  return { db, close: async () => { await client.close(); } };
 }
 
-const db = await open();
+const { db, close } = await open();
 const seeded = await seedCatalog(db);
+const { applyProgramTree } = await import("../src/server/program-tree");
+const tree = await applyProgramTree(db);
 const auth = betterAuth({
   database: drizzleAdapter(db, { provider: "pg", schema }),
   secret: process.env.BETTER_AUTH_SECRET,
@@ -66,7 +68,8 @@ if (existing.length === 0) {
   });
 }
 await db.update(schema.user).set({ role: "owner", emailVerified: true }).where(eq(schema.user.email, adminEmail));
-console.log(JSON.stringify({ seeded, adminEmail, database: process.env.DATABASE_URL ? "neon" : "local-pglite" }));
+console.log(JSON.stringify({ seeded, tree, adminEmail, database: process.env.DATABASE_URL ? "neon" : "local-pglite" }));
+await close();
 process.exit(0);
 }
 

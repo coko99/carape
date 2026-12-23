@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { CatalogView, parseQuery } from "@/app/[locale]/proizvodi/page";
-import { categoryTypeLabel, groupChildCategories } from "@/lib/type-groups";
+import { groupChildCategories } from "@/lib/type-groups";
+import { publicCategoryLabel } from "@/lib/program-tree";
 import { takeLocale } from "@/i18n/locale";
-import { getCategory } from "@/server/catalog";
+import { categoryRedirect, getCategory } from "@/server/catalog";
 
 export async function generateMetadata({
   params,
@@ -16,8 +17,8 @@ export async function generateMetadata({
   const locale = await takeLocale(params);
   const data = await getCategory(slug);
   if (!data.category) return {};
-  const name = categoryTypeLabel(data.category, locale, "title");
-  return { title: name, description: data.category.description || name };
+  const name = publicCategoryLabel(data.category, locale);
+  return { title: data.category.nameEn && locale === "en" ? name : name, description: data.category.description || name };
 }
 
 async function Body({
@@ -30,12 +31,21 @@ async function Body({
   const { slug } = await params;
   const locale = await takeLocale(params);
   const data = await getCategory(slug);
-  if (!data.category) notFound();
-  const name = categoryTypeLabel(data.category, locale, "title");
-  const children = groupChildCategories(data.categories.filter((category) => category.parentSlug === slug), locale);
+  if (!data.category) {
+    const destination = await categoryRedirect(slug);
+    if (destination) redirect(locale === "en" ? destination.replace("/kategorija/", "/en/category/") : destination);
+    notFound();
+  }
+  const name = publicCategoryLabel(data.category, locale);
+  const children = groupChildCategories(data.categories.filter((category) => category.parentSlug === slug && category.productCount > 0), locale);
   const path = locale === "en" ? `/en/category/${slug}` : `/kategorija/${slug}`;
   return (
     <>
+      <div className="wrap pt-8">
+        <Link className="link-quiet text-sm" href={{ pathname: "/kategorija/[slug]", params: { slug } }}>
+          {locale === "sr" ? "Pogledaj sve" : "View all"}
+        </Link>
+      </div>
       {children.length ? (
         <div className="wrap type-board">
           {children.map((section) => {

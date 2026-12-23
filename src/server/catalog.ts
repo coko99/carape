@@ -10,15 +10,9 @@ import {
 import type { CategoryDTO, ProductDTO } from "@/lib/catalog";
 import { canonicalTypeKey, isTypeCategory, typeKey } from "@/lib/search";
 import { decodeBasicEntities } from "@/lib/text";
+import { hideEmptyChild, PROGRAM_AUDIENCE } from "@/lib/program-tree";
 
-const AUDIENCE: Record<string, string> = {
-  "muski-program": "men",
-  "zenski-pamucni-program": "women",
-  "deciji-program": "children",
-  "program-za-bebe": "baby",
-  "sportski-program": "sport",
-  "medicinski-program": "medical",
-};
+const AUDIENCE = PROGRAM_AUDIENCE;
 
 export async function loadDatabaseCatalog(): Promise<{
   products: ProductDTO[];
@@ -26,6 +20,12 @@ export async function loadDatabaseCatalog(): Promise<{
 } | null> {
   const db = await getDb();
   if (!db) return null;
+  try {
+    const { applyProgramTree } = await import("@/server/program-tree");
+    await applyProgramTree(db);
+  } catch (error) {
+    console.error("Program tree sync skipped.", error);
+  }
 
   const categoryRows = await db.select().from(categories).orderBy(asc(categories.sortOrder));
   if (categoryRows.length === 0) return null;
@@ -108,7 +108,7 @@ export async function loadDatabaseCatalog(): Promise<{
       washing: product.washing,
       featured: product.featured,
       isNew: product.isNew,
-      sourceUrl: product.sourceUrl,
+      sourceUrl: null,
       priceMinor,
       regularPriceMinor,
       onSale: priceMinor < regularPriceMinor,
@@ -146,10 +146,11 @@ export async function loadDatabaseCatalog(): Promise<{
       parentSlug: row.parentId ? (byParent.get(row.parentId)?.slug ?? null) : null,
       description: decodeBasicEntities(row.descriptionSr ?? ""),
       image: row.image,
-      sourceUrl: row.sourceUrl,
+      sourceUrl: null,
       sortOrder: row.sortOrder,
       productCount: counts.get(row.slug) ?? 0,
-    }));
+    }))
+    .filter((category) => !hideEmptyChild(category));
 
   return { products: productDtos, categories: categoryDtos };
 }
@@ -189,4 +190,13 @@ export async function getCategory(slug: string) {
     ...catalog,
     category: catalog.categories.find((category) => category.slug === slug) ?? null,
   };
+}
+
+export async function categoryRedirect(slug: string) {
+  const db = await getDb();
+  if (!db) return null;
+  const { redirects } = await import("@/db/schema");
+  const { eq } = await import("drizzle-orm");
+  const [row] = await db.select().from(redirects).where(eq(redirects.source, `/kategorija/${slug}`));
+  return row?.destination ?? null;
 }

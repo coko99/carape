@@ -5,7 +5,7 @@ import path from "node:path";
 import { revalidateTag } from "next/cache";
 import { requireDb } from "@/db";
 import { inquiries, newsletterConsents } from "@/db/schema";
-import { contactSchema, newsletterSchema, wholesaleSchema } from "@/lib/validators";
+import { contactSchema, customInquirySchema, newsletterSchema, wholesaleSchema } from "@/lib/validators";
 import { addCartItem, updateCartItem } from "@/server/cart";
 import { placeOrder } from "@/server/checkout";
 import type { CheckoutInput } from "@/lib/validators";
@@ -106,7 +106,39 @@ export async function submitWholesale(formData: FormData) {
       phone: parsed.data.phone,
       organization: parsed.data.organization,
       quantities: parsed.data.quantities,
-      interests: parsed.data.interests,
+      interests: [parsed.data.interests, parsed.data.sizes].filter(Boolean).join(" · ") || undefined,
+      message: parsed.data.message,
+      filePath,
+    });
+    return { ok: true as const };
+  } catch {
+    return { ok: false as const, error: "file" };
+  }
+}
+
+export async function submitCustomInquiry(formData: FormData) {
+  const parsed = customInquirySchema.safeParse({
+    name: formData.get("name"),
+    organization: formData.get("organization") || undefined,
+    email: formData.get("email"),
+    phone: formData.get("phone"),
+    quantities: formData.get("quantities") || undefined,
+    sizes: formData.get("sizes") || undefined,
+    message: formData.get("message"),
+  });
+  if (!parsed.success) return { ok: false as const, error: "invalid" };
+  try {
+    const filePath = await saveUpload(formData.get("file"));
+    const db = await requireDb();
+    await db.insert(inquiries).values({
+      id: crypto.randomUUID(),
+      type: "custom",
+      name: parsed.data.name,
+      email: parsed.data.email,
+      phone: parsed.data.phone,
+      organization: parsed.data.organization,
+      quantities: parsed.data.quantities,
+      interests: parsed.data.sizes,
       message: parsed.data.message,
       filePath,
     });

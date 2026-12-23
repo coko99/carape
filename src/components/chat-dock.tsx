@@ -21,7 +21,7 @@ export function ChatDock({ locale }: { locale: "sr" | "en" }) {
           {person ? <p className="chat-person">{person.name}</p> : null}
           <a className="chat-link" href={`https://wa.me/${number}`} target="_blank" rel="noreferrer">WhatsApp</a>
           <a className="chat-link" href={`viber://chat?number=%2B${number}`}>Viber</a>
-          <Link className="chat-link quiet" href="/pitanja">{sr ? "Najčešća pitanja" : "FAQ"}</Link>
+          <Link className="chat-link quiet" href="/kontakt">{sr ? "Kontakt" : "Contact"}</Link>
         </div>
       ) : null}
       <button type="button" className="chat-toggle" aria-expanded={open} onClick={() => setOpen((value) => !value)}>

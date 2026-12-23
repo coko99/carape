@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "@/i18n/navigation";
 import type { ProductDTO } from "@/lib/catalog";
+import { sizeDisplayName } from "@/lib/catalog-labels";
 import { addToCartAction } from "@/server/actions";
 
 export function BuyBox({
@@ -57,7 +58,7 @@ export function BuyBox({
               disabled={!item.inStock}
               onClick={() => setVariantId(item.id)}
             >
-              {item.size}
+              {sizeDisplayName(item.size, locale)}
             </button>
           ))}
         </div>
