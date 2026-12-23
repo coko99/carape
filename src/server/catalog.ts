@@ -10,6 +10,7 @@ import {
 import type { CategoryDTO, ProductDTO } from "@/lib/catalog";
 import { canonicalTypeKey, isTypeCategory, typeKey } from "@/lib/search";
 import { decodeBasicEntities } from "@/lib/text";
+import { localCatalogImage } from "@/lib/catalog-images";
 import { hideEmptyChild, PROGRAM_AUDIENCE } from "@/lib/program-tree";
 
 const AUDIENCE = PROGRAM_AUDIENCE;
@@ -37,6 +38,14 @@ export async function loadDatabaseCatalog(): Promise<{
 
   const variantRows = await db.select().from(productVariants).where(eq(productVariants.status, "published"));
   const imageRows = await db.select().from(productImages).orderBy(asc(productImages.sortOrder));
+  if (!process.env.DATABASE_URL) {
+    for (const image of imageRows) {
+      const local = localCatalogImage(image.src);
+      if (local === image.src) continue;
+      await db.update(productImages).set({ src: local }).where(eq(productImages.id, image.id));
+      image.src = local;
+    }
+  }
   const links = await db.select().from(productCategories);
 
   const byParent = new Map(categoryRows.map((row) => [row.id, row]));
@@ -67,7 +76,10 @@ export async function loadDatabaseCatalog(): Promise<{
       id: variant.id,
       size: variant.size,
       color: variant.color,
-      image: productImages.find((image) => image.variantId === variant.id)?.src ?? null,
+      image: (() => {
+        const src = productImages.find((image) => image.variantId === variant.id)?.src;
+        return src ? localCatalogImage(src) : null;
+      })(),
       sku: variant.sku,
       priceMinor: discounted,
       regularPriceMinor: variant.regularPriceMinor,
@@ -95,7 +107,7 @@ export async function loadDatabaseCatalog(): Promise<{
       ),
     ];
     const images = (imagesByProduct.get(product.id) ?? []).map((image) => ({
-      src: image.src,
+      src: localCatalogImage(image.src),
       alt: image.alt,
     }));
     return {

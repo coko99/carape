@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { CategoryDTO, ProductDTO } from "@/lib/catalog";
 import { canonicalTypeKey, isTypeCategory, typeKey } from "@/lib/search";
+import { localCatalogImage } from "@/lib/catalog-images";
 import { decodeBasicEntities } from "@/lib/text";
 import {
   CATEGORY_LABELS,
@@ -216,7 +217,7 @@ export function loadSourceCatalog() {
       const local = imageByKey.get(`${product.slug}:${index}`);
       const primaryCategory = categoryNames[0] ?? "čarape";
       return {
-        src: local ?? image.src,
+        src: localCatalogImage(local ?? image.src),
         sourceSrc: image.src,
         alt: image.alt?.trim() || `${product.name}, ${primaryCategory}, ŽA-JO KOMERC`,
       };
