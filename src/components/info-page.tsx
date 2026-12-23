@@ -16,8 +16,8 @@ export function InfoPage({
       {review ? (
         <p className="legal-flag">
           {locale === "sr"
-            ? "Tekst čeka pravnu proveru. PIB, matični broj i tekući račun nisu pronađeni u javnom katalogu."
-            : "This text is waiting for legal review. Tax ID, company number and bank account were not found."}
+            ? "Za podatke o plaćanju i isporuci javite nam se uz porudžbinu."
+            : "Contact us with your order for payment and delivery details."}
         </p>
       ) : null}
       <h1 className="mt-4 text-5xl">{title}</h1>

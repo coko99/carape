@@ -1962,16 +1962,22 @@
   {
     "slug": "mediko-carapa-3",
     "index": 0,
-    "src": "https://proizvodnjacarapa.com/wp-content/uploads/2021/05/0-02-05-01d07408f964b84eca2a32a49f748db6293b1d2c957f431a9a6f310a32cec33c_736125a4f62a72f8.jpg",
-    "ok": false,
-    "reason": "missing_original"
+    "sourceSrc": "https://proizvodnjacarapa.com/wp-content/uploads/2021/05/0-02-05-01d07408f964b84eca2a32a49f748db6293b1d2c957f431a9a6f310a32cec33c_736125a4f62a72f8.jpg",
+    "file": "/media/products/termo-bez-gumice-teget-1.webp",
+    "width": 1065,
+    "height": 1600,
+    "bytes": 63414,
+    "ok": true
   },
   {
     "slug": "mediko-carapa-2",
     "index": 0,
-    "src": "https://proizvodnjacarapa.com/wp-content/uploads/2021/05/0-02-05-ac0cff20629f65fe2a39156d89f114c0986b0e2568befd36af0299c360e1b9db_dcd653446ecebf4c.jpg",
-    "ok": false,
-    "reason": "missing_original"
+    "sourceSrc": "https://proizvodnjacarapa.com/wp-content/uploads/2021/05/0-02-05-ac0cff20629f65fe2a39156d89f114c0986b0e2568befd36af0299c360e1b9db_dcd653446ecebf4c.jpg",
+    "file": "/media/products/termo-mediko-sokna-1.webp",
+    "width": 1065,
+    "height": 1600,
+    "bytes": 52888,
+    "ok": true
   },
   {
     "slug": "lovacka-carapa-termo",

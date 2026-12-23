@@ -2,7 +2,15 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { CategoryDTO, ProductDTO } from "@/lib/catalog";
 import { canonicalTypeKey, isTypeCategory, typeKey } from "@/lib/search";
+import { localCatalogImage } from "@/lib/catalog-images";
 import { decodeBasicEntities } from "@/lib/text";
+import {
+  CATEGORY_LABELS,
+  NEW_PROGRAM_CATEGORIES,
+  PROGRAM_AUDIENCE,
+  PROGRAM_SORT,
+  REPARENT,
+} from "@/lib/program-tree";
 
 type SourceCategory = {
   sourceId: number;
@@ -49,14 +57,7 @@ function colorForImage(src: string | undefined) {
   return imageColors.files[file] ?? null;
 }
 
-const AUDIENCE: Record<string, string> = {
-  "muski-program": "men",
-  "zenski-pamucni-program": "women",
-  "deciji-program": "children",
-  "program-za-bebe": "baby",
-  "sportski-program": "sport",
-  "medicinski-program": "medical",
-};
+const AUDIENCE = PROGRAM_AUDIENCE;
 
 const ENGLISH: Record<string, string> = {
   "muski-program": "Men",
@@ -95,10 +96,12 @@ const ENGLISH: Record<string, string> = {
 const ROOT_ORDER = [
   "zenski-pamucni-program",
   "muski-program",
-  "sportski-program",
   "deciji-program",
   "program-za-bebe",
+  "sportski-program",
   "medicinski-program",
+  "lovacki-program",
+  "folklorni-program",
   "najtrazeniji-proizvodi",
 ];
 
@@ -141,26 +144,52 @@ export function loadSourceCatalog() {
 
   const categoryRecords = ordered.map((category, index) => ({
     id: categoryId(category.sourceId),
-    sourceId: category.sourceId,
-    sourceUrl: category.sourceUrl,
+    sourceId: category.sourceId as number | null,
+    sourceUrl: category.sourceUrl as string | null,
     parentId: category.parentSourceId ? categoryId(category.parentSourceId) : null,
     slug: category.slug,
-    nameSr: category.name,
-    nameEn: ENGLISH[category.slug] ?? null,
+    nameSr: CATEGORY_LABELS[category.slug]?.sr ?? category.name,
+    nameEn: CATEGORY_LABELS[category.slug]?.en ?? ENGLISH[category.slug] ?? null,
     descriptionSr: category.descriptionText || null,
     image: null as string | null,
-    sortOrder: index,
+    sortOrder: PROGRAM_SORT[category.slug] ?? index,
     status: "published",
   }));
 
-  const rootSlug = (sourceId: number) => {
-    let current = bySource.get(sourceId);
-    const guard = new Set<number>();
-    while (current && current.parentSourceId && !guard.has(current.sourceId)) {
-      guard.add(current.sourceId);
-      current = bySource.get(current.parentSourceId);
+  const slugToId = new Map(categoryRecords.map((category) => [category.slug, category.id]));
+  for (const seed of NEW_PROGRAM_CATEGORIES) {
+    if (slugToId.has(seed.slug)) continue;
+    const parentId = seed.parentSlug ? slugToId.get(seed.parentSlug) ?? null : null;
+    categoryRecords.push({
+      id: seed.id,
+      sourceId: null,
+      sourceUrl: null,
+      parentId,
+      slug: seed.slug,
+      nameSr: seed.nameSr,
+      nameEn: seed.nameEn,
+      descriptionSr: seed.descriptionSr || null,
+      image: null,
+      sortOrder: seed.sortOrder,
+      status: "published",
+    });
+    slugToId.set(seed.slug, seed.id);
+  }
+  for (const [childSlug, parentSlug] of Object.entries(REPARENT)) {
+    const child = categoryRecords.find((category) => category.slug === childSlug);
+    const parentId = slugToId.get(parentSlug);
+    if (child && parentId) child.parentId = parentId;
+  }
+
+  const recordBySlug = new Map(categoryRecords.map((category) => [category.slug, category]));
+  const rootSlugFor = (slug: string) => {
+    let current = recordBySlug.get(slug);
+    const guard = new Set<string>();
+    while (current?.parentId && !guard.has(current.slug)) {
+      guard.add(current.slug);
+      current = categoryRecords.find((item) => item.id === current?.parentId);
     }
-    return current?.slug ?? null;
+    return current?.slug ?? slug;
   };
 
   const products = sourceProducts.map((product) => {
@@ -170,14 +199,17 @@ export function loadSourceCatalog() {
     const categorySlugs = product.categorySourceIds
       .map((id) => bySource.get(id)?.slug)
       .filter((slug): slug is string => Boolean(slug));
-    const categoryNames = product.categorySourceIds
-      .map((id) => bySource.get(id)?.name)
-      .filter((name): name is string => Boolean(name));
+    if (categorySlugs.some((slug) => slug === "lovacka-termo-carapa" || slug === "lovacka-termo-dokolenica") && !categorySlugs.includes("lovacki-program")) {
+      categorySlugs.push("lovacki-program");
+    }
+    if (categorySlugs.includes("folklorna-dokolenica") && !categorySlugs.includes("folklorni-program")) {
+      categorySlugs.push("folklorni-program");
+    }
+    const categoryNames = categorySlugs.map((slug) => recordBySlug.get(slug)?.nameSr ?? slug);
     const audiences = [
       ...new Set(
-        product.categorySourceIds
-          .map((id) => rootSlug(id))
-          .map((slug) => (slug ? AUDIENCE[slug] : undefined))
+        categorySlugs
+          .map((slug) => AUDIENCE[rootSlugFor(slug)])
           .filter((value): value is string => Boolean(value)),
       ),
     ];
@@ -185,7 +217,7 @@ export function loadSourceCatalog() {
       const local = imageByKey.get(`${product.slug}:${index}`);
       const primaryCategory = categoryNames[0] ?? "čarape";
       return {
-        src: local ?? image.src,
+        src: localCatalogImage(local ?? image.src),
         sourceSrc: image.src,
         alt: image.alt?.trim() || `${product.name}, ${primaryCategory}, ŽA-JO KOMERC`,
       };
@@ -233,7 +265,7 @@ export function loadSourceCatalog() {
     return {
       dto,
       gallery,
-      categoryIds: product.categorySourceIds.map(categoryId),
+      categoryIds: categorySlugs.map((slug) => slugToId.get(slug)).filter((id): id is string => Boolean(id)),
       sourceId: product.sourceId,
     };
   }).filter((product): product is NonNullable<typeof product> => product != null);
@@ -252,20 +284,22 @@ export function loadSourceCatalog() {
   for (const product of products) {
     for (const slug of product.dto.categorySlugs) counts.set(slug, (counts.get(slug) ?? 0) + 1);
   }
-  const categoryDtos: CategoryDTO[] = categoryRecords.map((category) => ({
-    id: category.id,
-    slug: category.slug,
-    nameSr: category.nameSr,
-    nameEn: category.nameEn,
-    parentSlug: category.parentId
-      ? (categoryRecords.find((item) => item.id === category.parentId)?.slug ?? null)
-      : null,
-    description: category.descriptionSr ?? "",
-    image: category.image,
-    sourceUrl: category.sourceUrl,
-    sortOrder: category.sortOrder,
-    productCount: counts.get(category.slug) ?? 0,
-  }));
+  const categoryDtos: CategoryDTO[] = categoryRecords
+    .map((category) => ({
+      id: category.id,
+      slug: category.slug,
+      nameSr: category.nameSr,
+      nameEn: category.nameEn,
+      parentSlug: category.parentId
+        ? (categoryRecords.find((item) => item.id === category.parentId)?.slug ?? null)
+        : null,
+      description: category.descriptionSr ?? "",
+      image: category.image,
+      sourceUrl: category.sourceUrl,
+      sortOrder: category.sortOrder,
+      productCount: counts.get(category.slug) ?? 0,
+    }))
+    .filter((category) => !(category.parentSlug && category.productCount === 0));
 
   return { categoryRecords, categoryDtos, products };
 }

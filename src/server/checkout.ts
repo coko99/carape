@@ -30,7 +30,9 @@ import { allocateDiscounts, meetsMinimumQuantity, quoteBundle, resolveUnitPrice,
 import { applyLedger, pointsEarned, quoteRedemption } from "@/lib/loyalty-math";
 import { loyaltyProgram } from "@/server/features";
 import { checkoutSchema, type CheckoutInput } from "@/lib/validators";
-import { sendTransactional } from "@/lib/email";
+import { adminInbox, sendTransactional } from "@/lib/email";
+import { adminOrderMail, customerOrderMail } from "@/lib/email-templates";
+import { normalizeEmail, previousCustomerStats, type CustomerOrder } from "@/lib/customers";
 import { clearCart, CART_COOKIE, getCartLines, getCartToken } from "@/server/cart";
 import { readSettings } from "@/server/seed";
 import { carts } from "@/db/schema";
@@ -50,7 +52,7 @@ export async function placeOrder(input: CheckoutInput) {
   const recent = await db
     .select({ id: orders.id })
     .from(orders)
-    .where(and(eq(orders.email, parsed.data.email), gt(orders.createdAt, new Date(Date.now() - 10 * 60 * 1000))));
+    .where(and(eq(orders.email, normalizeEmail(parsed.data.email)), gt(orders.createdAt, new Date(Date.now() - 10 * 60 * 1000))));
   if (recent.length >= 5) return { ok: false as const, error: "rate" };
 
   const data = parsed.data;
@@ -300,7 +302,7 @@ export async function placeOrder(input: CheckoutInput) {
           shippingMinor: shipping.priceMinor,
           shippingStatus: shipping.status,
           taxMinor: null,
-          taxNote: "PDV nije odvojeno objavljen na izvornom sajtu. Prikazana cena je maloprodajna cena iz kataloga.",
+          taxNote: "PDV nije odvojeno prikazan. Prikazana cena je maloprodajna cena iz kataloga.",
           totalKnown: totals.totalKnown,
           totalMinor: totals.totalMinor,
           couponCode: coupon?.code ?? null,
@@ -424,7 +426,7 @@ export async function placeOrder(input: CheckoutInput) {
           orderId,
           type: item.stockState === "reserved" ? "reserve" : "unverified_sale",
           quantityDelta: item.stockState === "reserved" ? item.line.quantity : 0,
-          note: item.stockState === "reserved" ? null : "Količina nije bila objavljena na izvornom sajtu.",
+          note: item.stockState === "reserved" ? null : "Količina zalihe nije potvrđena brojem.",
         })),
       );
       if (coupon && discount > 0) {
@@ -449,35 +451,80 @@ export async function placeOrder(input: CheckoutInput) {
       store.delete(CART_COOKIE);
     }
 
-    const shippingText =
-      placed.shippingMinor == null
-        ? "Dostava: cena nije potvrđena."
-        : `Dostava: ${(placed.shippingMinor / 100).toFixed(2)} RSD`;
-    const body = [
-      `Porudžbina ${placed.number} je primljena.`,
-      `Iznos proizvoda: ${(placed.goodsMinor / 100).toFixed(2)} RSD`,
-      shippingText,
-      placed.totalKnown
-        ? `Ukupno: ${(placed.totalMinor / 100).toFixed(2)} RSD`
-        : `Ukupno za proizvode: ${(placed.totalMinor / 100).toFixed(2)} RSD. Dostava će biti potvrđena.`,
-      `Plaćanje: ${placed.paymentMethod === "cod" ? "pouzećem" : "uplatnicom"}.`,
-      "Ovo nije fiskalni račun.",
-    ].join("\n");
-    await sendTransactional({
-      to: placed.email,
-      template: "order_placed",
-      subject: `ŽA-JO porudžbina ${placed.number}`,
-      body,
-      relatedId: placed.id,
-    });
-    if (process.env.ORDERS_EMAIL) {
+    try {
+      const items = await db.select().from(orderItems).where(eq(orderItems.orderId, placed.id));
+      const historyRows = await db.select().from(orders);
+      const history: CustomerOrder[] = historyRows.map((row) => ({
+        id: row.id,
+        number: row.number,
+        email: row.email,
+        customerName: row.customerName,
+        phone: row.phone,
+        city: row.city,
+        channel: row.channel,
+        status: row.status,
+        paymentStatus: row.paymentStatus,
+        goodsMinor: row.goodsMinor,
+        discountMinor: row.discountMinor,
+        shippingMinor: row.shippingMinor,
+        totalMinor: row.totalMinor,
+        createdAt: row.createdAt,
+        itemQuantity: 0,
+        refundedMinor: 0,
+      }));
+      const previous = previousCustomerStats(history, placed.id, placed.email);
+      const mailInput = {
+        locale: (placed.locale === "en" ? "en" : "sr") as "sr" | "en",
+        number: placed.number,
+        createdAt: placed.createdAt,
+        customerName: placed.customerName,
+        email: placed.email,
+        phone: placed.phone,
+        line1: placed.line1,
+        line2: placed.line2,
+        city: placed.city,
+        postalCode: placed.postalCode,
+        paymentMethod: placed.paymentMethod,
+        goodsMinor: placed.goodsMinor,
+        discountMinor: placed.discountMinor,
+        shippingMinor: placed.shippingMinor,
+        totalMinor: placed.totalMinor,
+        totalKnown: placed.totalKnown,
+        items: items.map((item) => ({
+          productName: item.productName,
+          size: item.size,
+          color: item.color,
+          quantity: item.quantity,
+          unitPriceMinor: item.unitPriceMinor,
+          lineTotalMinor: item.lineTotalMinor,
+        })),
+        returning: previous.existing,
+        previousCount: previous.previousCount,
+        adminUrl: `${process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"}/admin/porudzbine/${placed.id}`,
+      };
+      const customerMail = customerOrderMail(mailInput);
       await sendTransactional({
-        to: process.env.ORDERS_EMAIL,
-        template: "order_placed_admin",
-        subject: `Nova porudžbina ${placed.number}`,
-        body,
+        to: placed.email,
+        template: "order_placed",
+        subject: customerMail.subject,
+        body: customerMail.text,
+        html: customerMail.html,
         relatedId: placed.id,
       });
+      const inbox = adminInbox();
+      if (inbox) {
+        const adminMail = adminOrderMail(mailInput);
+        await sendTransactional({
+          to: inbox,
+          template: "order_placed_admin",
+          subject: adminMail.subject,
+          body: adminMail.text,
+          html: adminMail.html,
+          relatedId: placed.id,
+        });
+      }
+    } catch (error) {
+      console.error("Order mail failed after the order was saved.", error);
     }
     revalidateTag("catalog", "max");
     return { ok: true as const, number: placed.number };

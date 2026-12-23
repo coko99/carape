@@ -1,13 +1,13 @@
 {
   "meta": {
     "title": "ŽA-JO KOMERC — sock manufacturer, Kruševac",
-    "description": "Cotton socks and tights from ŽA-JO KOMERC in Kruševac. Catalog migrated from proizvodnjacarapa.com."
+    "description": "Cotton socks from ŽA-JO KOMERC in Kruševac. Local production since 1992."
   },
   "nav": {
     "shop": "Shop",
-    "about": "The maker",
-    "custom": "Custom",
-    "bundles": "Bundles",
+    "about": "About",
+    "custom": "Custom socks",
+    "bundles": "Packs",
     "wholesale": "Wholesale",
     "design": "Design",
     "contact": "Contact",
@@ -19,28 +19,28 @@
   },
   "home": {
     "kicker": "Kruševac · since 1992.",
-    "title": "Socks from the mill, not from a template.",
-    "text": "ŽA-JO KOMERC knits its cotton range on Italian circular machines. This catalog is the one that was actually on proizvodnjacarapa.com — same names and prices.",
-    "cta": "Browse the catalog",
+    "title": "Quality that lasts since 1992.",
+    "text": "Local sock production from Kruševac. Comfort and quality for every step.",
+    "cta": "See the range",
     "secondary": "Custom socks",
-    "categories": "Ranges",
-    "featured": "Marked as most requested on the previous site",
-    "featuredNote": "Shown because they were in the Bestsellers category or on the old homepage. This is not a sales ranking from this shop.",
-    "story": "From Kruševac",
-    "qualityTitle": "What the maker published",
+    "categories": "Our range",
+    "featured": "Featured",
+    "featuredNote": "Manually selected products from the catalog.",
+    "story": "About us",
+    "qualityTitle": "Production",
     "quality": [
       "Cessare Colosio and Lonati circular machines",
-      "Combed and mercerised cotton, as described by the maker",
+      "Combed and mercerised cotton",
       "Finishing on Union Special, Mauser Special, Cetme and Rosso"
     ],
     "b2bTitle": "Wholesale and export",
-    "b2b": "The company says it exports to the EU, Russia and the former Yugoslav republics. Wholesale prices are not public.",
+    "b2b": "The company exports to the EU, Russia and the former Yugoslav republics. Wholesale prices are not public.",
     "newsletter": "Notes",
-    "newsletterText": "The address is stored only if you consent. Messages are not sent until email is connected.",
-    "emptyNew": "No product is marked as new yet. That is set in the admin, without guessing a date."
+    "newsletterText": "",
+    "emptyNew": "No products are marked as new right now."
   },
   "shop": {
-    "title": "All socks",
+    "title": "All products",
     "filters": "Filters",
     "sort": "Sort",
     "featured": "Featured",
@@ -62,7 +62,9 @@
     "children": "Children",
     "baby": "Baby",
     "sport": "Sport",
-    "medical": "Medical"
+    "medical": "Medical",
+    "hunting": "Hunting",
+    "folk": "Folk"
   },
   "product": {
     "size": "Size",
@@ -71,14 +73,14 @@
     "added": "Added to bag",
     "addedShort": "Added",
     "sku": "Article code",
-    "skuMissing": "Not published",
-    "priceNote": "The same published price for every listed size.",
+    "skuMissing": "",
+    "priceNote": "The listed price applies to the sizes shown.",
     "stockKnown": "In stock",
-    "stockUnknown": "Marked available. An exact quantity was not published.",
+    "stockUnknown": "Available",
     "stockOut": "Out of stock",
     "material": "Composition",
-    "materialMissing": "Composition was not in the public catalog.",
-    "washingMissing": "Care instructions were not in the public catalog.",
+    "materialMissing": "",
+    "washingMissing": "",
     "related": "From the same range",
     "recent": "Recently viewed"
   },
@@ -100,11 +102,11 @@
     "payment": "Payment",
     "cod": "Cash on delivery",
     "bank": "Bank transfer",
-    "bankNote": "The account number is not on file yet. Instructions are sent after it is saved in settings.",
+    "bankNote": "Transfer instructions are sent when the account number is on file.",
     "coupon": "Coupon",
     "note": "Note",
     "place": "Place order",
-    "disabled": "Checkout needs a connected database. The catalog can still be browsed.",
+    "disabled": "Checkout is not available right now. The catalog can still be browsed.",
     "errors": {
       "invalid": "Check the highlighted fields.",
       "empty": "Your bag is empty.",
@@ -136,9 +138,9 @@
     "send": "Send",
     "consent": "I agree that ŽA-JO KOMERC may store this address for updates.",
     "sent": "Saved.",
-    "file": "Sketch or logo"
+    "file": "Logo or design"
   },
   "legal": {
-    "review": "This text is waiting for legal review. Tax ID, company number and bank account are missing."
+    "review": "Contact us with your order for payment and delivery details."
   }
 }

@@ -374,6 +374,8 @@ export async function removeProductImage(formData: FormData) {
 export async function listCategoriesAdmin() {
   await requireStaff("catalog");
   const db = await requireDb();
+  const { applyProgramTree } = await import("@/server/program-tree");
+  await applyProgramTree(db);
   const categoryRows = await db.select().from(categories).orderBy(asc(categories.sortOrder), asc(categories.nameSr));
   const links = await db.select().from(productCategories);
   return categoryRows.map((category) => ({
@@ -390,7 +392,7 @@ export async function createCategory(formData: FormData) {
   if (!name) fail("/admin/kategorije", "Unesite naziv kategorije.");
   const db = await requireDb();
   const id = crypto.randomUUID();
-  let slug = typeKey(name) || "kategorija";
+  let slug = typeKey(text(formData.get("slug")) || name) || "kategorija";
   const [taken] = await db.select({ id: categories.id }).from(categories).where(eq(categories.slug, slug));
   if (taken) slug = `${slug}-${id.slice(0, 6)}`;
   let image: string | null = null;
@@ -404,8 +406,12 @@ export async function createCategory(formData: FormData) {
     id,
     slug,
     nameSr: name,
+    nameEn: text(formData.get("nameEn")) || null,
     parentId: text(formData.get("parent")) || null,
     descriptionSr: text(formData.get("description")) || null,
+    descriptionEn: text(formData.get("descriptionEn")) || null,
+    seoTitleSr: text(formData.get("seoTitle")) || name,
+    seoDescriptionSr: text(formData.get("seoDescription")) || null,
     image,
     sortOrder: Number(formData.get("sort")) || 0,
     status: "published",
@@ -422,6 +428,14 @@ export async function saveCategory(formData: FormData) {
   const name = text(formData.get("name"));
   if (!id || !name) fail("/admin/kategorije", "Naziv kategorije je obavezan.");
   const db = await requireDb();
+  const slug = typeKey(text(formData.get("slug")) || name);
+  if (!slug) fail("/admin/kategorije", "Slug kategorije je obavezan.");
+  const [clash] = await db.select({ id: categories.id, slug: categories.slug }).from(categories).where(eq(categories.slug, slug));
+  if (clash && clash.id !== id) fail("/admin/kategorije", "Taj slug već postoji.");
+  const [current] = await db.select().from(categories).where(eq(categories.id, id));
+  if (!current) fail("/admin/kategorije", "Kategorija nije pronađena.");
+  const parentId = text(formData.get("parent")) || null;
+  if (parentId === id) fail("/admin/kategorije", "Kategorija ne može biti sama sebi nadređena.");
   let image: string | null | undefined;
   try {
     image = await saveUpload(formData.get("file"), "categories", id);
@@ -432,13 +446,30 @@ export async function saveCategory(formData: FormData) {
     .update(categories)
     .set({
       nameSr: name,
+      nameEn: text(formData.get("nameEn")) || null,
+      slug,
+      parentId,
       descriptionSr: text(formData.get("description")) || null,
+      descriptionEn: text(formData.get("descriptionEn")) || null,
+      seoTitleSr: text(formData.get("seoTitle")) || name,
+      seoTitleEn: text(formData.get("seoTitleEn")) || null,
+      seoDescriptionSr: text(formData.get("seoDescription")) || null,
+      seoDescriptionEn: text(formData.get("seoDescriptionEn")) || null,
       sortOrder: Number(formData.get("sort")) || 0,
       status: text(formData.get("status")) === "draft" ? "draft" : "published",
       ...(image ? { image } : {}),
       updatedAt: new Date(),
     })
     .where(eq(categories.id, id));
+  if (current.slug !== slug) {
+    const { redirects } = await import("@/db/schema");
+    await db.insert(redirects).values({
+      id: crypto.randomUUID(),
+      source: `/kategorija/${current.slug}`,
+      destination: `/kategorija/${slug}`,
+      permanent: true,
+    }).onConflictDoNothing();
+  }
   refresh();
   redirect(`/admin/kategorije?poruka=${encodeURIComponent("Kategorija je sačuvana.")}`);
 }
