@@ -16,7 +16,7 @@ async function Body({ params }: { params: Promise<{ locale: string }> }) {
     return (
       <div className="wrap py-16">
         <h1 className="text-5xl">Napravi svoj paket</h1>
-        <p className="mt-4 max-w-xl">Administrator još nije uključio kampanju za pakete. Popust se ne prikazuje dok pravilo nije sačuvano.</p>
+        <p className="mt-4 max-w-xl">{locale === "sr" ? "Trenutno nema aktivne kampanje paketa. Pogledajte pojedinačne čarape u prodavnici." : "There is no active pack campaign at the moment. Browse individual socks in the shop."}</p>
       </div>
     );
   }
@@ -32,7 +32,7 @@ async function Body({ params }: { params: Promise<{ locale: string }> }) {
   return (
     <div className="wrap py-10">
       <h1 className="text-5xl">Napravi svoj paket</h1>
-      <p className="mt-3 max-w-2xl text-muted">{data.pack.campaign.name}. Veličina i boja biraju se za svaki par. Cena paketa stiže sa servera.</p>
+      <p className="mt-3 max-w-2xl text-muted">{data.pack.campaign.name}. {locale === "sr" ? "Veličina i boja biraju se za svaki par." : "Size and colour are chosen for each pair."}</p>
       <div className="mt-8">
         <BundleBuilder products={[...products.values()]} target={target} locale={locale} />
       </div>

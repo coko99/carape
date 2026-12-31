@@ -2,9 +2,11 @@ import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { ProductGrid } from "@/components/product-card";
 import { CatalogFilters } from "@/components/catalog-filters";
+import { ShopMemory } from "@/components/shop-memory";
 import { categoryLabel, type CatalogQuery } from "@/lib/catalog";
-import { canonicalTypeKey, catalogHref } from "@/lib/search";
-import { groupTypeOptions, typeChipLabel } from "@/lib/type-groups";
+import { catalogHref } from "@/lib/search";
+import { colorDisplayName } from "@/lib/catalog-labels";
+import { isProgramSlug, publicCategoryLabel } from "@/lib/program-tree";
 import { searchCatalog } from "@/server/shop-search";
 import { Link } from "@/i18n/navigation";
 import { takeLocale } from "@/i18n/locale";
@@ -26,20 +28,13 @@ function money(value: string | undefined) {
 }
 
 export function parseQuery(raw: Record<string, string | string[] | undefined>): CatalogQuery {
-  const audienceMap: Record<string, string> = {
-    "muski-program": "men",
-    "zenski-pamucni-program": "women",
-    "deciji-program": "children",
-    "program-za-bebe": "baby",
-    "sportski-program": "sport",
-    "medicinski-program": "medical",
-  };
-  const audienceRaw = one(raw.audience);
   const page = Number(one(raw.page) || "1");
   const sort = one(raw.sort);
   return {
     q: one(raw.q),
-    audience: audienceRaw ? audienceMap[audienceRaw] ?? audienceRaw : undefined,
+    category: one(raw.kategorija) || one(raw.category),
+    subcategory: one(raw.potkategorija),
+    audience: one(raw.audience),
     size: one(raw.size),
     sizes: many(raw.velicina ?? raw.size),
     colors: many(raw.boja),
@@ -72,41 +67,47 @@ export async function CatalogView({
   const t = await getTranslations("shop");
   const merged = { ...query, ...locked, page: query.page };
   const result = await searchCatalog(merged);
+  const colorName = (slug: string) => colorDisplayName(slug, result.colorOptions.find((color) => color.slug === slug)?.name, locale);
   const chips = [
-    ...(merged.colors ?? []).map((value) => ({ label: result.colorOptions.find((color) => color.slug === value)?.name ?? value, href: catalogHref(path, merged, { colors: (merged.colors ?? []).filter((item) => item !== value), page: 1 }) })),
+    ...(merged.category && !locked?.category ? [{ label: (() => { const category = result.catalog.categories.find((item) => item.slug === merged.category); return category ? publicCategoryLabel(category, locale) : merged.category!; })(), href: catalogHref(path, merged, { category: undefined, page: 1 }) }] : []),
+    ...(merged.subcategory ? [{ label: (() => { const category = result.catalog.categories.find((item) => item.slug === merged.subcategory); return category ? publicCategoryLabel(category, locale) : merged.subcategory!; })(), href: catalogHref(path, merged, { subcategory: undefined, page: 1 }) }] : []),
+    ...(merged.colors ?? []).map((value) => ({ label: colorName(value), href: catalogHref(path, merged, { colors: (merged.colors ?? []).filter((item) => item !== value), page: 1 }) })),
     ...(merged.sizes ?? []).map((value) => ({ label: value, href: catalogHref(path, merged, { sizes: (merged.sizes ?? []).filter((item) => item !== value), page: 1 }) })),
-    ...(merged.types ?? []).map((value) => {
-      const type = result.typeOptions.find((item) => item.key === canonicalTypeKey(value));
-      return { label: type ? typeChipLabel(type, locale) : value, href: catalogHref(path, merged, { types: (merged.types ?? []).filter((item) => canonicalTypeKey(item) !== canonicalTypeKey(value)), page: 1 }) };
-    }),
-    ...(merged.min != null || merged.max != null ? [{ label: "Cena", href: catalogHref(path, merged, { min: undefined, max: undefined, page: 1 }) }] : []),
+    ...(merged.min != null || merged.max != null ? [{ label: locale === "sr" ? "Cena" : "Price", href: catalogHref(path, merged, { min: undefined, max: undefined, page: 1 }) }] : []),
+    ...(merged.available ? [{ label: locale === "sr" ? "Dostupnost" : "Availability", href: catalogHref(path, merged, { available: undefined, page: 1 }) }] : []),
+    ...(merged.sale && !locked?.sale ? [{ label: locale === "sr" ? "Akcije" : "Sale", href: catalogHref(path, merged, { sale: undefined, page: 1 }) }] : []),
   ];
+  const filterCategories = result.catalog.categories
+    .filter((category) => isProgramSlug(category.slug) || Boolean(category.parentSlug))
+    .map((category) => {
+      const label = publicCategoryLabel(category, locale) || categoryLabel(category, locale);
+      const parent = category.parentSlug
+        ? result.catalog.categories.find((item) => item.slug === category.parentSlug)
+        : null;
+      return {
+        slug: category.slug,
+        label: parent ? `${publicCategoryLabel(parent, locale)} · ${label}` : label,
+        parentSlug: category.parentSlug,
+      };
+    });
   return (
     <div className="wrap py-10">
+      <ShopMemory />
       <div className="grid gap-8 md:grid-cols-[16rem_1fr]">
         <CatalogFilters
-          colors={result.colorOptions}
+          colors={result.colorOptions.map((color) => ({ ...color, name: colorDisplayName(color.slug, color.name, locale) }))}
           sizes={result.sizeOptions}
-          typeFamilies={groupTypeOptions(result.typeOptions, locale)}
-          audiences={result.catalog.categories.filter((category) => !category.parentSlug && category.slug !== "najtrazeniji-proizvodi").map((category) => ({
-            slug: ({
-              "muski-program": "men",
-              "zenski-pamucni-program": "women",
-              "deciji-program": "children",
-              "program-za-bebe": "baby",
-              "sportski-program": "sport",
-              "medicinski-program": "medical",
-            } as Record<string, string>)[category.slug] ?? category.slug,
-            label: categoryLabel(category, locale),
-          }))}
+          categories={filterCategories}
           selected={{
             q: merged.q,
             colors: merged.colors ?? [],
             sizes: merged.sizes ?? [],
-            types: (merged.types ?? []).map((value) => canonicalTypeKey(value)),
-            audience: merged.audience,
+            category: merged.category,
+            subcategory: merged.subcategory,
             min: merged.min,
             max: merged.max,
+            available: merged.available,
+            sale: merged.sale,
             availableSizes: merged.availableSizes,
             sort: merged.sort,
           }}
@@ -135,12 +136,12 @@ export async function CatalogView({
             ) : (
               <div className="border border-line bg-paper-2 p-8">
                 <p>{t("empty")}</p>
-                <a className="btn mt-4" href={path}>Obriši filtere</a>
+                <a className="btn mt-4" href={path}>{locale === "sr" ? "Poništi filtere" : "Reset filters"}</a>
               </div>
             )}
           </div>
           {result.pages > 1 ? (
-            <nav className="mt-8 flex flex-wrap gap-2" aria-label="Stranice">
+            <nav className="mt-8 flex flex-wrap gap-2" aria-label={locale === "sr" ? "Stranice" : "Pages"}>
               {Array.from({ length: result.pages }, (_, index) => index + 1).map((page) => (
                 <a key={page} className={`page-pill ${page === result.page ? "is-current" : ""}`} href={catalogHref(path, merged, { page })}>{page}</a>
               ))}

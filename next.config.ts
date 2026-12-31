@@ -20,6 +20,20 @@ function legacyRedirects() {
     { source: "/moj-racun", destination: "/nalog", permanent: true },
     { source: "/privacy-policy", destination: "/privatnost", permanent: true },
     { source: "/refund_returns", destination: "/reklamacije", permanent: true },
+    { source: "/pitanja", destination: "/kontakt", permanent: true },
+    { source: "/faq", destination: "/kontakt", permanent: true },
+    { source: "/en/faq", destination: "/en/contact", permanent: true },
+    { source: "/en/pitanja", destination: "/en/contact", permanent: true },
+    { source: "/dizajniraj", destination: "/po-meri", permanent: true },
+    { source: "/en/design-socks", destination: "/en/custom", permanent: true },
+    { source: "/proizvod/:slug/", destination: "/proizvod/:slug", permanent: true },
+    { source: "/kategorija-proizvoda/deciji-program/termo-neklizajuce", destination: "/kategorija/termo-neklizajuce", permanent: true },
+    { source: "/kategorija-proizvoda/deciji-program/nazuvica", destination: "/kategorija/nazuvica", permanent: true },
+    { source: "/kategorija-proizvoda/program-za-bebe/termo-neklizajuca", destination: "/kategorija/termo-neklizajuca", permanent: true },
+    { source: "/kategorija-proizvoda/program-za-bebe/hulahop-program-za-bebe", destination: "/kategorija/hulahop-program-za-bebe", permanent: true },
+    { source: "/kategorija-proizvoda/folklorna-dokolenica", destination: "/kategorija/folklorna-dokolenica", permanent: true },
+    { source: "/kategorija-proizvoda/lovacki-program", destination: "/kategorija/lovacki-program", permanent: true },
+    { source: "/kategorija-proizvoda/folklorni-program", destination: "/kategorija/folklorni-program", permanent: true },
   ].filter((rule) => rule.source !== rule.destination);
   const file = "data/migration/categories.json";
   if (!fs.existsSync(file)) return fixed;
@@ -53,7 +67,7 @@ function legacyRedirects() {
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
-  serverExternalPackages: ["@electric-sql/pglite", "@neondatabase/serverless", "ws"],
+  serverExternalPackages: ["@electric-sql/pglite", "@neondatabase/serverless", "ws", "nodemailer"],
   images: {
     remotePatterns: [{ protocol: "https", hostname: "proizvodnjacarapa.com" }],
   },

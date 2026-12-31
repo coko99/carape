@@ -503,6 +503,7 @@ export const emailOutbox = pgTable("email_outbox", {
   template: text("template").notNull(),
   subject: text("subject").notNull(),
   body: text("body").notNull(),
+  html: text("html"),
   status: text("status").notNull(),
   error: text("error"),
   relatedId: text("related_id"),
@@ -845,3 +846,70 @@ export const chatMessages = pgTable(
   },
   (table) => [index("chat_thread_idx").on(table.threadId)],
 );
+
+export const homepageBanners = pgTable("homepage_banners", {
+  id: text("id").primaryKey(),
+  desktopImage: text("desktop_image").notNull(),
+  mobileImage: text("mobile_image"),
+  titleSr: text("title_sr").notNull(),
+  titleEn: text("title_en"),
+  descriptionSr: text("description_sr"),
+  descriptionEn: text("description_en"),
+  showLogo: boolean("show_logo").notNull().default(false),
+  buttonTextSr: text("button_text_sr"),
+  buttonTextEn: text("button_text_en"),
+  buttonHref: text("button_href"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  active: boolean("active").notNull().default(true),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+export const partners = pgTable("partners", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  logo: text("logo"),
+  href: text("href"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  active: boolean("active").notNull().default(false),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const testimonials = pgTable("testimonials", {
+  id: text("id").primaryKey(),
+  authorName: text("author_name").notNull(),
+  quoteSr: text("quote_sr").notNull(),
+  quoteEn: text("quote_en"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  active: boolean("active").notNull().default(false),
+  approved: boolean("approved").notNull().default(false),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const homepagePicks = pgTable(
+  "homepage_picks",
+  {
+    id: text("id").primaryKey(),
+    slot: text("slot").notNull(),
+    productId: text("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  (table) => [uniqueIndex("homepage_picks_slot_product_idx").on(table.slot, table.productId)],
+);
+
+export const realizedWorks = pgTable("realized_works", {
+  id: text("id").primaryKey(),
+  titleSr: text("title_sr").notNull(),
+  titleEn: text("title_en"),
+  descriptionSr: text("description_sr"),
+  descriptionEn: text("description_en"),
+  image: text("image"),
+  clientName: text("client_name"),
+  clientLogo: text("client_logo"),
+  clientApproved: boolean("client_approved").notNull().default(false),
+  sortOrder: integer("sort_order").notNull().default(0),
+  published: boolean("published").notNull().default(false),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});

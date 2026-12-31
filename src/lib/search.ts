@@ -1,3 +1,5 @@
+import { ROOT_CATEGORY_SLUGS } from "./program-tree";
+
 const CYRILLIC: Record<string, string> = {
   а: "a", б: "b", в: "v", г: "g", д: "d", ђ: "dj", е: "e", ж: "z", з: "z", и: "i", ј: "j",
   к: "k", л: "l", љ: "lj", м: "m", н: "n", њ: "nj", о: "o", п: "p", р: "r", с: "s", т: "t",
@@ -53,6 +55,8 @@ export type SearchProduct = {
 
 export type SearchQuery = {
   category?: string;
+  categories?: string[];
+  subcategory?: string;
   audience?: string;
   q?: string;
   colors?: string[];
@@ -69,15 +73,7 @@ export type SearchQuery = {
   page?: number;
 };
 
-const ROOTS = new Set([
-  "muski-program",
-  "zenski-pamucni-program",
-  "deciji-program",
-  "program-za-bebe",
-  "sportski-program",
-  "medicinski-program",
-  "najtrazeniji-proizvodi",
-]);
+const ROOTS = ROOT_CATEGORY_SLUGS;
 
 export function isTypeCategory(slug: string) {
   return !ROOTS.has(slug);
@@ -108,7 +104,12 @@ export function variantFits(
 }
 
 export function matchesProduct(product: SearchProduct, query: SearchQuery) {
-  if (query.category && !product.categorySlugs.includes(query.category)) return false;
+  if (query.categories?.length) {
+    if (!query.categories.some((slug) => product.categorySlugs.includes(slug))) return false;
+  } else if (query.category && !product.categorySlugs.includes(query.category)) {
+    return false;
+  }
+  if (query.subcategory && !product.categorySlugs.includes(query.subcategory)) return false;
   if (query.audience && !product.audiences.includes(query.audience)) return false;
   if (query.sale && !product.onSale) return false;
   if (query.featured && !product.featured) return false;
@@ -149,7 +150,10 @@ export function catalogHref(path: string, query: SearchQuery, patch: Partial<Sea
   for (const color of next.colors ?? []) params.append("boja", color);
   for (const size of next.sizes ?? []) params.append("velicina", size);
   for (const type of next.types ?? []) params.append("tip", type);
+  if (next.category) params.set("kategorija", next.category);
+  if (next.subcategory) params.set("potkategorija", next.subcategory);
   if (next.audience) params.set("audience", next.audience);
+  if (next.sale) params.set("sale", "1");
   if (next.min != null) params.set("min", String(Math.round(next.min / 100)));
   if (next.max != null) params.set("max", String(Math.round(next.max / 100)));
   if (next.availableSizes) params.set("dostupno", "1");

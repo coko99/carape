@@ -8,12 +8,16 @@ const groups = [
     links: [
       ["/admin/proizvodi", "Proizvodi"],
       ["/admin/kategorije", "Kategorije"],
+      ["/admin/pocetna", "Početna"],
     ],
   },
   {
     title: "Prodaja",
     links: [
       ["/admin/porudzbine", "Porudžbine"],
+      ["/admin/kupci", "Kupci"],
+      ["/admin/top-kupci", "Top kupci"],
+      ["/admin/emailovi", "Emailovi"],
       ["/admin/lager", "Lager"],
       ["/admin/paketi", "Paketi"],
       ["/admin/veleprodaja", "Veleprodaja"],

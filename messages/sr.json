@@ -1,12 +1,12 @@
 {
   "meta": {
     "title": "ŽA-JO KOMERC — proizvodnja čarapa, Kruševac",
-    "description": "Pamučne čarape i hulahopi proizvođača ŽA-JO KOMERC iz Kruševca. Katalog prenet sa proizvodnjacarapa.com."
+    "description": "Pamučne čarape proizvođača ŽA-JO KOMERC iz Kruševca. Domaća proizvodnja od 1992. godine."
   },
   "nav": {
     "shop": "Prodavnica",
-    "about": "Proizvođač",
-    "custom": "Po meri",
+    "about": "O nama",
+    "custom": "Čarape po meri",
     "bundles": "Paketi",
     "wholesale": "Veleprodaja",
     "design": "Dizajn",
@@ -19,28 +19,28 @@
   },
   "home": {
     "kicker": "Kruševac · od 1992.",
-    "title": "Čarape iz radionice, ne iz šablona.",
-    "text": "ŽA-JO KOMERC plete pamučni program na italijanskim kružnim mašinama. Ovde je katalog koji je zaista bio na proizvodnjacarapa.com — sa istim nazivima i cenama.",
-    "cta": "Pogledajte katalog",
+    "title": "Kvalitet koji traje od 1992. godine.",
+    "text": "Domaća proizvodnja čarapa iz Kruševca. Udobnost i kvalitet za svaki korak.",
+    "cta": "Pogledajte ponudu",
     "secondary": "Čarape po meri",
-    "categories": "Programi",
-    "featured": "Najtraženije na dosadašnjem sajtu",
-    "featuredNote": "Označeno jer su bili u kategoriji Najtraženiji proizvodi ili na naslovnoj strani. Nije merenje prodaje iz ove prodavnice.",
-    "story": "Iz Kruševca",
-    "qualityTitle": "Šta je objavljeno o izradi",
+    "categories": "Naš asortiman",
+    "featured": "Izdvajamo",
+    "featuredNote": "Ručno izdvojeni proizvodi iz kataloga.",
+    "story": "O nama",
+    "qualityTitle": "Proizvodnja",
     "quality": [
       "Kružne mašine Cessare Colosio i Lonati",
-      "Češljani i mercerizirani pamuk, prema tekstu proizvođača",
+      "Češljani i mercerizirani pamuk",
       "Dorada na mašinama Union Special, Mauser Special, Cetme i Rosso"
     ],
     "b2bTitle": "Veleprodaja i izvoz",
-    "b2b": "Firma navodi izvoz na tržišta EU, Rusije i bivših jugoslovenskih republika. Veleprodajni cenovnik nije javan.",
+    "b2b": "Firma izvozi na tržišta EU, Rusije i bivših jugoslovenskih republika. Veleprodajni cenovnik nije javan.",
     "newsletter": "Obaveštenja",
-    "newsletterText": "Adresa se čuva samo ako označite saglasnost. Ne šaljemo poruke dok imejl servis nije povezan.",
-    "emptyNew": "Nijedan proizvod još nije označen kao nov. To se radi u administraciji, bez nagađanja datuma."
+    "newsletterText": "",
+    "emptyNew": "Trenutno nema proizvoda označenih kao novo u ponudi."
   },
   "shop": {
-    "title": "Sve čarape",
+    "title": "Svi proizvodi",
     "filters": "Filteri",
     "sort": "Redosled",
     "featured": "Istaknuto",
@@ -52,7 +52,7 @@
     "audience": "Program",
     "all": "Sve",
     "available": "Na stanju",
-    "sale": "Sniženje",
+    "sale": "Akcije",
     "empty": "Nema proizvoda za ovaj izbor.",
     "results": "proizvoda"
   },
@@ -62,7 +62,9 @@
     "children": "Dečiji",
     "baby": "Bebe",
     "sport": "Sport",
-    "medical": "Medicinski"
+    "medical": "Medicinski",
+    "hunting": "Lovački",
+    "folk": "Folklorni"
   },
   "product": {
     "size": "Veličina",
@@ -71,14 +73,14 @@
     "added": "Dodato u korpu",
     "addedShort": "Dodato",
     "sku": "Šifra",
-    "skuMissing": "Nije objavljena",
-    "priceNote": "Ista objavljena cena za sve navedene veličine.",
+    "skuMissing": "",
+    "priceNote": "Cena važi za navedene veličine.",
     "stockKnown": "Na stanju",
-    "stockUnknown": "Označeno kao dostupno. Tačna količina nije bila objavljena.",
+    "stockUnknown": "Dostupno",
     "stockOut": "Nije na stanju",
     "material": "Sastav",
-    "materialMissing": "Sastav nije bio u javnom katalogu.",
-    "washingMissing": "Uputstvo za održavanje nije bilo u javnom katalogu.",
+    "materialMissing": "",
+    "washingMissing": "",
     "related": "Iz istog programa",
     "recent": "Nedavno gledano"
   },
@@ -100,11 +102,11 @@
     "payment": "Plaćanje",
     "cod": "Pouzećem",
     "bank": "Uplatnica",
-    "bankNote": "Broj računa još nije unet. Instrukciju šaljemo kada bude sačuvan u podešavanjima.",
+    "bankNote": "Instrukciju za uplatu šaljemo kada je broj računa sačuvan.",
     "coupon": "Kupon",
     "note": "Napomena",
     "place": "Pošalji porudžbinu",
-    "disabled": "Kupovina traži povezanu bazu. Katalog se i dalje može gledati.",
+    "disabled": "Kupovina trenutno nije dostupna. Katalog se i dalje može gledati.",
     "errors": {
       "invalid": "Proverite označena polja.",
       "empty": "Korpa je prazna.",
@@ -136,9 +138,9 @@
     "send": "Pošalji",
     "consent": "Slažem se da ŽA-JO KOMERC sačuva ovu adresu radi obaveštenja.",
     "sent": "Sačuvano.",
-    "file": "Crtež ili logo"
+    "file": "Logo ili dizajn"
   },
   "legal": {
-    "review": "Tekst čeka pravnu proveru. Nedostaju PIB, matični broj i tekući račun."
+    "review": "Za podatke o plaćanju i isporuci javite nam se uz porudžbinu."
   }
 }

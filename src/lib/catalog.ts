@@ -1,4 +1,5 @@
 import { matchesProduct, sortProducts } from "@/lib/search";
+import { publicCategoryLabel } from "@/lib/program-tree";
 
 export type VariantDTO = {
   id: string;
@@ -54,6 +55,8 @@ export type CategoryDTO = {
 
 export type CatalogQuery = {
   category?: string;
+  categories?: string[];
+  subcategory?: string;
   audience?: string;
   size?: string;
   sizes?: string[];
@@ -79,9 +82,12 @@ export function filterCatalog(products: ProductDTO[], query: CatalogQuery, sales
 }
 
 export function categoryLabel(
-  category: { nameSr: string; nameEn: string | null },
+  category: { slug?: string; nameSr: string; nameEn: string | null },
   locale: string,
 ) {
+  if (category.slug) {
+    return publicCategoryLabel({ slug: category.slug, nameSr: category.nameSr, nameEn: category.nameEn }, locale);
+  }
   return locale === "en" && category.nameEn ? category.nameEn : category.nameSr;
 }
 

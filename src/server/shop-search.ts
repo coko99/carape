@@ -1,10 +1,11 @@
 import { headers } from "next/headers";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { catalogColors, catalogSizes, catalogTypePrefs, companies, orderItems, priceListItems, priceLists } from "@/db/schema";
+import { catalogColors, catalogSizes, catalogTypePrefs, companies, priceListItems, priceLists } from "@/db/schema";
 import { filterCatalog, priceBounds, type CatalogQuery, type ProductDTO } from "@/lib/catalog";
 import { canonicalTypeKey, isTypeCategory, paginate, typeKey } from "@/lib/search";
 import { describeType, type TypeChoice } from "@/lib/type-groups";
+import { colorDisplayName, compareSizes } from "@/lib/catalog-labels";
 import { resolveUnitPrice } from "@/lib/pricing";
 import { getAuth } from "@/lib/auth";
 import { getCatalog } from "@/server/catalog";
@@ -47,28 +48,23 @@ export async function viewerPricing(products: ProductDTO[]) {
 }
 
 async function salesByProduct(products: ProductDTO[]) {
-  const sales = new Map<string, number>();
-  const db = await getDb();
-  if (!db) return sales;
-  const rows = await db
-    .select({ variantId: orderItems.variantId, quantity: sql<number>`sum(${orderItems.quantity})::int` })
-    .from(orderItems)
-    .groupBy(orderItems.variantId);
-  const productByVariant = new Map(products.flatMap((product) => product.variants.map((variant) => [variant.id, product.id])));
-  for (const row of rows) {
-    if (!row.variantId) continue;
-    const productId = productByVariant.get(row.variantId);
-    if (!productId) continue;
-    sales.set(productId, (sales.get(productId) ?? 0) + Number(row.quantity));
-  }
-  return sales;
+  const { salesQuantities } = await import("@/server/home");
+  void products;
+  return salesQuantities();
 }
 
 export async function searchCatalog(query: CatalogQuery) {
   const catalog = await getCatalog();
   const priced = await viewerPricing(catalog.products);
+  const categoryScope = query.subcategory
+    ? [query.subcategory]
+    : query.category
+      ? [query.category, ...catalog.categories.filter((category) => category.parentSlug === query.category).map((category) => category.slug)]
+      : undefined;
   const scoped = filterCatalog(priced, {
     category: query.category,
+    categories: categoryScope,
+    subcategory: query.subcategory,
     audience: query.audience,
     sale: query.sale,
     featured: query.featured,
@@ -136,12 +132,12 @@ export async function searchCatalog(query: CatalogQuery) {
   const colorOptions = [...colorCounts.entries()]
     .map(([slug, count]) => {
       const defined = colors.find((color) => color.slug === slug);
-      return { slug, name: defined?.name ?? slug, hex: defined?.hex ?? null, count, sort: defined?.sortOrder ?? 1000 };
+      return { slug, name: colorDisplayName(slug, defined?.name, "sr"), hex: defined?.hex ?? null, count, sort: defined?.sortOrder ?? 1000 };
     })
     .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name, "sr"));
   const sizeOptions = [...sizeCounts.entries()]
     .map(([label, value]) => ({ label, ...value, sort: sizePrefs.find((size) => size.label === label)?.sortOrder ?? 1000 }))
-    .sort((a, b) => a.sort - b.sort || a.label.localeCompare(b.label, "sr"));
+    .sort((a, b) => compareSizes(a.label, b.label) || a.sort - b.sort);
   const typeOptions = [...typeCounts.values()].sort((a, b) => a.sort - b.sort || a.label.localeCompare(b.label, "sr"));
   return {
     products: page.items,

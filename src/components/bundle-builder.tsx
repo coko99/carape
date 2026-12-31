@@ -82,7 +82,7 @@ export function BundleBuilder({
             <p className="flex justify-between"><span>Popust</span><span>{formatRsd(quote.discountMinor, locale)}</span></p>
             <p className="flex justify-between text-lg"><span>Paket</span><span>{formatRsd(quote.finalMinor, locale)}</span></p>
           </div>
-        ) : <p className="mt-4 text-sm text-muted">Popust se računa na serveru kada izbor bude važeći.</p>}
+        ) : <p className="mt-4 text-sm text-muted">{locale === "sr" ? "Popust se prikazuje kada izbor ispuni pravila kampanje." : "The discount appears when the selection meets the campaign rules."}</p>}
         {message ? <p className="mt-3 text-sm" role="status">{message}</p> : null}
         <button
           className="btn mt-4 w-full"

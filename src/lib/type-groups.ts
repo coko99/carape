@@ -54,9 +54,9 @@ export const TYPE_FAMILIES: TypeFamily[] = [
   },
   {
     id: "nadkolenice",
-    sr: "Nadkolenice",
+    sr: "Natkolenice",
     en: "Over-the-knee",
-    items: [{ key: "nadkolenica", sr: "Nadkolenice", en: "Over-the-knee" }],
+    items: [{ key: "nadkolenica", sr: "Natkolenice", en: "Over-the-knee", rename: true }],
   },
   {
     id: "stucne",
@@ -66,9 +66,9 @@ export const TYPE_FAMILIES: TypeFamily[] = [
   },
   {
     id: "deciji-sport",
-    sr: "Dečiji sport",
-    en: "Kids' sport",
-    items: [{ key: "sport-kids", sr: "Dečiji sport", en: "Kids' sport", rename: true }],
+    sr: "Dečije sportske",
+    en: "Kids' sport socks",
+    items: [{ key: "sport-kids", sr: "Dečije sportske", en: "Kids' sport socks", rename: true }],
   },
   {
     id: "bez-gumice",

@@ -48,11 +48,13 @@ export async function dashboardData() {
 }
 
 export async function listOrders() {
+  await requireStaff("orders");
   const db = await requireDb();
   return db.select().from(orders).orderBy(desc(orders.createdAt));
 }
 
 export async function getOrder(id: string) {
+  await requireStaff("orders");
   const db = await requireDb();
   const [order] = await db.select().from(orders).where(eq(orders.id, id));
   if (!order) return null;

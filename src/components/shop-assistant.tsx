@@ -21,7 +21,7 @@ export function ShopAssistant() {
       setLog((items) => [...items, { role: "assistant", body: "Previše poruka u poslednjih sat vremena." }]);
       return;
     }
-    setLog((items) => [...items, { role: "user", body: text }, { role: "assistant", body: result.ai ? result.text : `${result.text} Katalog je izvor cijene.`, cards: result.cards }]);
+    setLog((items) => [...items, { role: "user", body: text }, { role: "assistant", body: result.text, cards: result.cards }]);
   }
 
   return (
